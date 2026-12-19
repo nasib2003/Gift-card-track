@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mama's Reception — Gift & Cash Ledger</title>
+
+  <!-- Google Fonts: Inter (English) & Noto Sans Bengali (Bangla) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans Bengali"', 'system-ui', '-apple-system', 'sans-serif'],
+            bangla: ['"Noto Sans Bengali"', '"Inter"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            emeraldBrand: '#0e5a3e',
+            emeraldDark: '#0b4a33',
+            amberBrand: '#f59e0b',
+            cardSurface: '#f6f8f7',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --emerald-main: #0e5a3e;
+      --emerald-dark: #0b4a33;
+      --amber-gold: #f59e0b;
+      --bg-surface: #f6f8f7;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-surface);
+      color: #1f2937;
+      overflow: hidden; /* Each sliding page scrolls vertically on its own */
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Prevent iOS Safari auto-zoom on inputs */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    /* Two-page horizontal slider viewport */
+    #appShell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #sliderViewport {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #sliderTrack {
+      display: flex;
+      width: 200%;
+      height: 100%;
+      transform: translateX(0%);
+      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    #sliderTrack.show-totals {
+      transform: translateX(-50%);
+    }
+
+    .slide-page {
+      width: 50%;
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+
+    /* Floating Side Slider Handles */
+    .side-handle {
+      position: fixed;
+      top: 58%;
+      transform: translateY(-50%);
+      z-index: 35;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: opacity 220ms ease, transform 220ms ease, background-color 180ms ease;
+    }
+
+    .side-handle-right {
+      right: 0;
+      border-top-left-radius: 16px;
+      border-bottom-left-radius: 16px;
+      border-right: none;
+    }
+
+    .side-handle-left {
+      left: 0;
+      border-top-right-radius: 16px;
+      border-bottom-right-radius: 16px;
+      border-left: none;
+    }
+
+    /* Toast animation */
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 14px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-animate {
+      animation: toastIn 220ms ease-out forwards;
+    }
+
+    /* Dedicated Print / PDF Styles (Bangla-safe via Noto Sans Bengali) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm 12mm;
+      }
+
+      html, body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        font-family: 'Noto Sans Bengali', 'Inter', sans-serif !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      table.print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      table.print-table th,
+      table.print-table td {
+        border: 1px solid #cbd5e1;
+        padding: 6px 8px;
+        text-align: left;
+      }
+
+      table.print-table th {
+        background-color: #ecfdf5 !important;
+        color: #0b4a33 !important;
+        font-weight: 700;
+      }
+
+      table.print-table tfoot td {
+        background-color: #f8fafc !important;
+        font-weight: 700;
+        border-top: 2px solid #0e5a3e;
+      }
+
+      tr {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- ==================== SCREEN APP SHELL (Hidden on Print) ==================== -->
+  <div id="appShell" class="no-print">
+
+    <!-- Compact Top Header -->
+    <header class="bg-gradient-to-r from-[#0b4a33] via-[#0e5a3e] to-[#0b4a33] text-white shadow-md shrink-0 z-30">
+      <div class="max-w-5xl mx-auto px-3.5 sm:px-5 pt-2.5 pb-2.5 space-y-2.5">
+        <!-- Row 1: App Icon + Title + Date + Language + Sheet Pill -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0 text-amber-300">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <input
+                id="eventTitleInput"
+                type="text"
+                aria-label="Event Title"
+                class="bg-transparent text-sm sm:text-base font-bold text-white placeholder-emerald-200/70 border-b border-transparent focus:border-amber-300 focus:outline-none w-full truncate"
+                style="font-size: 16px !important;"
+                value="Mama's Reception — Gift & Cash Ledger"
+              />
+              <div class="flex items-center gap-1.5 text-[11px] text-emerald-100/85">
+                <input
+                  id="eventDateInput"
+                  type="date"
+                  aria-label="Event Date"
+                  class="bg-transparent text-emerald-100 focus:outline-none cursor-pointer"
+                  style="font-size: 11px !important;"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Compact Controls: Language + Google Sheet Status Pill -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <!-- EN / বাংলা -->
+            <div class="inline-flex rounded-xl bg-black/25 p-0.5 border border-emerald-400/25">
+              <button id="langEnBtn" type="button" class="px-2.5 py-1.5 min-h-[36px] text-xs font-bold rounded-lg transition">EN</button>
+              <button id="langBnBtn" type="button" class="px-2.5 py-1.5 min-h-[36px] text-xs font-bold rounded-lg transition font-bangla">বাংলা</button>
+            </div>
+
+            <!-- Google Sheet Cloud Backup Status Pill -->
+            <button
+              id="sheetStatusBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[38px] rounded-xl bg-black/25 hover:bg-black/35 border border-emerald-300/30 text-xs font-semibold text-white transition"
+              title="Google Sheet Cloud Backup"
+            >
+              <span id="sheetStatusDot" class="w-2.5 h-2.5 rounded-full bg-gray-400 shrink-0"></span>
+              <span id="sheetStatusText" class="whitespace-nowrap">Sheet: Off</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 2: Compact 2-Pill Page Switcher (NO numbers or totals shown!) -->
+        <div class="grid grid-cols-2 gap-1.5 bg-black/25 p-1 rounded-xl border border-emerald-400/20">
+          <button
+            id="tabEntryBtn"
+            type="button"
+            class="py-2 px-3 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-[#0b4a33] shadow-sm"
+          >
+            <span>✍️</span>
+            <span data-i18n="tabEntry">Entry Desk</span>
+          </button>
+          <button
+            id="tabTotalsBtn"
+            type="button"
+            class="py-2 px-3 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-emerald-100 hover:text-white"
+          >
+            <span>📊</span>
+            <span data-i18n="tabTotals">Totals & List</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle Inline Retry Banner (Visible only when Pending or Error) -->
+      <div id="syncAlertBar" class="hidden bg-amber-400 text-[#0b4a33] px-4 py-1.5 text-xs font-bold flex items-center justify-center gap-3">
+        <span id="syncAlertMsg">Offline — saved locally, queued for Google Sheet sync.</span>
+        <button id="syncAlertRetryBtn" type="button" class="underline">Retry</button>
+      </div>
+    </header>
+
+    <!-- ==================== TWO-PAGE HORIZONTAL SLIDER ==================== -->
+    <div id="sliderViewport">
+      <div id="sliderTrack">
+
+        <!-- ==================== PAGE 1: ENTRY DESK (100% PRIVACY-SAFE) ==================== -->
+        <section id="pageEntry" class="slide-page" aria-label="Entry Desk">
+          <div class="max-w-lg mx-auto px-4 pt-4">
+            <div class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm overflow-hidden">
+              <!-- Card Header -->
+              <div class="bg-[#f6f8f7] border-b border-emerald-900/10 px-4 py-3 flex items-center justify-between">
+                <h2 class="text-base font-bold text-[#0b4a33] flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#0e5a3e]"></span>
+                  <span data-i18n="newEntryTitle">New Guest Entry</span>
+                </h2>
+                <span id="nextSerialBadge" class="px-2.5 py-1 rounded-lg bg-[#0e5a3e] text-amber-300 text-xs font-bold tracking-wide">
+                  Guest #1
+                </span>
+              </div>
+
+              <!-- Fast Entry Form -->
+              <form id="entryForm" class="p-4 sm:p-5 space-y-4" autocomplete="off">
+                <!-- Guest Name -->
+                <div>
+                  <label for="guestName" class="block text-sm font-semibold text-gray-800 mb-1.5">
+                    <span data-i18n="guestNameLabel">Guest Name (Bangla / English)</span>
+                    <span class="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="guestName"
+                    type="text"
+                    required
+                    placeholder="e.g., মোঃ রহিম উদ্দিন / Rahim Uddin"
+                    data-i18n-placeholder="guestNamePlaceholder"
+                    class="w-full px-3.5 py-3 min-h-[48px] rounded-xl border border-gray-300 focus:border-[#0e5a3e] focus:ring-2 focus:ring-emerald-600/20 outline-none transition"
+                  />
+                </div>
+
+                <!-- Address (Optional / Skip) -->
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="guestAddress" class="block text-sm font-semibold text-gray-800" data-i18n="addressLabel">Address</label>
+                    <span class="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md" data-i18n="optionalSkip">Optional / Skip</span>
+                  </div>
+                  <input
+                    id="guestAddress"
+                    type="text"
+                    placeholder="e.g., ঝিনাইদহ / Jhenaidah (Leave blank to skip)"
+                    data-i18n-placeholder="addressPlaceholder"
+                    class="w-full px-3.5 py-3 min-h-[48px] rounded-xl border border-gray-300 focus:border-[#0e5a3e] focus:ring-2 focus:ring-emerald-600/20 outline-none transition"
+                  />
+                </div>
+
+                <!-- Contribution Type 3-Way Segmented Selector -->
+                <div>
+                  <label class="block text-sm font-semibold text-gray-800 mb-2" data-i18n="typeLabel">Contribution Type</label>
+                  <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Contribution Type">
+                    <button type="button" data-type="money" class="type-btn py-2.5 px-2 min-h-[54px] rounded-xl border-2 text-sm font-bold transition flex flex-col items-center justify-center gap-0.5">
+                      <span class="text-base">৳</span>
+                      <span data-i18n="typeMoney">Money</span>
+                    </button>
+                    <button type="button" data-type="gift" class="type-btn py-2.5 px-2 min-h-[54px] rounded-xl border-2 text-sm font-bold transition flex flex-col items-center justify-center gap-0.5">
+                      <span class="text-base">🎁</span>
+                      <span data-i18n="typeGift">Gift</span>
+                    </button>
+                    <button type="button" data-type="both" class="type-btn py-2.5 px-2 min-h-[54px] rounded-xl border-2 text-sm font-bold transition flex flex-col items-center justify-center gap-0.5">
+                      <span class="text-base">৳ + 🎁</span>
+                      <span data-i18n="typeBoth">Both</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Money Section -->
+                <div id="moneySection" class="space-y-3 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                  <div class="flex items-center justify-between">
+                    <label for="amountInput" class="text-sm font-semibold text-[#0b4a33]" data-i18n="amountLabel">Cash Amount (৳)</label>
+                    <span class="text-[11px] text-[#0e5a3e] font-medium" data-i18n="banglaDigitsHint">Supports ০-৯ & 0-9</span>
+                  </div>
+
+                  <!-- One-Tap Amount Presets -->
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-preset="500" class="preset-btn py-2.5 px-2 min-h-[46px] rounded-xl bg-white border border-emerald-200 text-[#0b4a33] font-bold text-sm transition">৳500</button>
+                    <button type="button" data-preset="1000" class="preset-btn py-2.5 px-2 min-h-[46px] rounded-xl bg-white border border-emerald-200 text-[#0b4a33] font-bold text-sm transition">৳1,000</button>
+                    <button type="button" data-preset="2000" class="preset-btn py-2.5 px-2 min-h-[46px] rounded-xl bg-white border border-emerald-200 text-[#0b4a33] font-bold text-sm transition">৳2,000</button>
+                    <button type="button" data-preset="5000" class="preset-btn py-2.5 px-2 min-h-[46px] rounded-xl bg-white border border-emerald-200 text-[#0b4a33] font-bold text-sm transition">৳5,000</button>
+                    <button type="button" data-preset="10000" class="preset-btn py-2.5 px-2 min-h-[46px] rounded-xl bg-white border border-emerald-200 text-[#0b4a33] font-bold text-sm transition col-span-2">৳10,000</button>
+                  </div>
+
+                  <!-- Custom Amount Input -->
+                  <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0e5a3e] font-bold text-lg">৳</span>
+                    <input
+                      id="amountInput"
+                      type="text"
+                      inputmode="numeric"
+                      placeholder="Enter custom amount..."
+                      data-i18n-placeholder="customAmountPlaceholder"
+                      class="w-full pl-9 pr-4 py-3 min-h-[48px] rounded-xl bg-white border border-emerald-300 focus:border-[#0e5a3e] focus:ring-2 focus:ring-emerald-600/20 outline-none font-bold text-[#0b4a33] transition"
+                    />
+                  </div>
+                </div>
+
+                <!-- Gift Section -->
+                <div id="giftSection" class="hidden space-y-3 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80">
+                  <div class="flex items-center justify-between gap-3">
+                    <label for="giftQtyInput" class="text-sm font-semibold text-amber-950" data-i18n="giftQtyLabel">Gift Quantity</label>
+                    <div class="inline-flex items-center rounded-xl bg-white border border-amber-300 overflow-hidden">
+                      <button type="button" id="qtyDecBtn" class="px-4 py-2 min-h-[44px] text-lg font-bold text-amber-800 hover:bg-amber-100 transition">−</button>
+                      <input
+                        id="giftQtyInput"
+                        type="text"
+                        inputmode="numeric"
+                        value="1"
+                        class="w-12 text-center font-bold text-amber-950 outline-none"
+                      />
+                      <button type="button" id="qtyIncBtn" class="px-4 py-2 min-h-[44px] text-lg font-bold text-amber-800 hover:bg-amber-100 transition">+</button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <label for="giftNoteInput" class="text-xs font-semibold text-amber-900" data-i18n="giftNoteLabel">Gift Description / Notes</label>
+                      <span class="text-[11px] text-amber-700/80" data-i18n="optionalSkip">Optional / Skip</span>
+                    </div>
+                    <input
+                      id="giftNoteInput"
+                      type="text"
+                      placeholder="e.g., Dinner set, Watch, Wall clock..."
+                      data-i18n-placeholder="giftNotePlaceholder"
+                      class="w-full px-3.5 py-2.5 min-h-[46px] rounded-xl bg-white border border-amber-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition"
+                    />
+                  </div>
+                </div>
+
+                <!-- Inline Validation Error -->
+                <p id="formError" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+
+                <!-- Save Entry Button -->
+                <button
+                  type="submit"
+                  class="w-full py-3.5 px-4 min-h-[52px] rounded-xl bg-[#0e5a3e] hover:bg-[#0b4a33] active:scale-[0.99] text-white font-bold text-base shadow-md shadow-emerald-950/15 transition flex items-center justify-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span data-i18n="saveEntryBtn">Save Entry</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 2: TOTALS & LEDGER (PRIVATE VIEW) ==================== -->
+        <section id="pageTotals" class="slide-page" aria-label="Totals and Ledger">
+          <div class="max-w-5xl mx-auto px-4 pt-4 space-y-4">
+
+            <!-- Page 2 Top Action Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl p-3 border border-emerald-900/10 shadow-xs">
+              <button
+                id="backToEntryBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-[#0e5a3e] hover:bg-[#0b4a33] text-white text-xs sm:text-sm font-bold transition shadow-xs"
+              >
+                <span>←</span>
+                <span data-i18n="hideBackBtn">Hide / Back to Entry</span>
+              </button>
+
+              <div class="flex items-center gap-2">
+                <button
+                  id="exportCsvBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#0b4a33] text-xs sm:text-sm font-bold transition"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span data-i18n="exportExcel">Export Excel</span>
+                </button>
+
+                <button
+                  id="printPdfBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-[#f59e0b] hover:bg-amber-400 text-[#0b4a33] text-xs sm:text-sm font-bold transition shadow-xs"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                  <span data-i18n="generatePdf">Generate PDF</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 3 Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <!-- Total Cash Collected -->
+              <div class="bg-white rounded-2xl p-4 border border-emerald-900/10 shadow-xs flex items-center justify-between">
+                <div>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-[#0e5a3e]" data-i18n="totalCashLabel">Total Cash Collected</p>
+                  <p id="statTotalCash" class="text-3xl font-extrabold text-[#0b4a33] mt-1 tracking-tight">৳0</p>
+                  <p class="text-xs text-gray-500 mt-0.5" data-i18n="bdtCurrency">Bangladeshi Taka (BDT)</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#0e5a3e] text-2xl font-bold shrink-0">
+                  ৳
+                </div>
+              </div>
+
+              <!-- Total Gifts Collected -->
+              <div class="bg-white rounded-2xl p-4 border border-amber-900/10 shadow-xs flex items-center justify-between">
+                <div>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700" data-i18n="totalGiftsLabel">Total Gifts Collected</p>
+                  <p id="statTotalGifts" class="text-3xl font-extrabold text-amber-600 mt-1 tracking-tight">0</p>
+                  <p class="text-xs text-gray-500 mt-0.5" data-i18n="giftBoxesSub">Total gift items / boxes</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 text-xl shrink-0">
+                  🎁
+                </div>
+              </div>
+
+              <!-- Total Guests -->
+              <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-gray-600" data-i18n="totalGuestsLabel">Total Guests</p>
+                    <p id="statTotalGuests" class="text-3xl font-extrabold text-gray-900 mt-1 tracking-tight">0</p>
+                  </div>
+                  <div class="w-11 h-11 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-gray-100 text-xs font-semibold">
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-[#0b4a33] border border-emerald-200/70">
+                    <span data-i18n="breakdownCash">Cash</span>: <strong id="statCashOnly">0</strong>
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70">
+                    <span data-i18n="breakdownGift">Gift</span>: <strong id="statGiftOnly">0</strong>
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200/70">
+                    <span data-i18n="breakdownBoth">Both</span>: <strong id="statBothCount">0</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Searchable & Filterable Guest Ledger -->
+            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
+              <!-- Search & Filter Bar -->
+              <div class="p-3.5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="relative flex-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input
+                    id="searchInput"
+                    type="text"
+                    placeholder="Search by name, address, or gift..."
+                    data-i18n-placeholder="searchPlaceholder"
+                    class="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl bg-[#f6f8f7] border border-gray-200 focus:bg-white focus:border-[#0e5a3e] outline-none transition"
+                  />
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="inline-flex items-center gap-1 bg-gray-100 p-1 rounded-xl self-start sm:self-auto">
+                  <button type="button" data-filter="all" class="filter-tab px-3 py-2 min-h-[36px] rounded-lg text-xs font-bold transition" data-i18n="filterAll">All</button>
+                  <button type="button" data-filter="money" class="filter-tab px-3 py-2 min-h-[36px] rounded-lg text-xs font-bold transition" data-i18n="filterMoney">Money</button>
+                  <button type="button" data-filter="gift" class="filter-tab px-3 py-2 min-h-[36px] rounded-lg text-xs font-bold transition" data-i18n="filterGift">Gift</button>
+                  <button type="button" data-filter="both" class="filter-tab px-3 py-2 min-h-[36px] rounded-lg text-xs font-bold transition" data-i18n="filterBoth">Both</button>
+                </div>
+              </div>
+
+              <!-- Mobile Card List (visible on < md) -->
+              <div id="mobileLedgerList" class="md:hidden divide-y divide-gray-100"></div>
+
+              <!-- Desktop Table (visible on >= md) -->
+              <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200 text-[11px] uppercase tracking-wider text-gray-500 font-bold">
+                      <th class="py-3 px-4 w-16" data-i18n="colSl">SL</th>
+                      <th class="py-3 px-4" data-i18n="colName">Guest Name</th>
+                      <th class="py-3 px-4" data-i18n="colAddress">Address</th>
+                      <th class="py-3 px-4" data-i18n="colType">Type</th>
+                      <th class="py-3 px-4" data-i18n="colGift">Gift / Notes</th>
+                      <th class="py-3 px-4 text-right" data-i18n="colAmount">Amount (৳)</th>
+                      <th class="py-3 px-4 text-right" data-i18n="colTime">Time</th>
+                      <th class="py-3 px-4 text-right w-28" data-i18n="colActions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="desktopLedgerBody" class="divide-y divide-gray-100 text-sm"></tbody>
+                </table>
+              </div>
+
+              <!-- Empty State -->
+              <div id="emptyState" class="hidden py-12 px-6 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 text-[#0e5a3e] flex items-center justify-center mb-3 text-2xl">📋</div>
+                <h3 class="text-base font-bold text-gray-800" data-i18n="emptyTitle">No entries yet</h3>
+                <p class="text-sm text-gray-500 mt-1" data-i18n="emptyDesc">Slide back to Entry Desk to record your first guest.</p>
+              </div>
+
+              <!-- Ledger Footer Bar -->
+              <div class="px-4 py-3 bg-[#f6f8f7] border-t border-gray-100 flex items-center justify-between text-xs text-gray-600">
+                <span id="showingCountText" class="font-medium">Showing 0 of 0 entries</span>
+                <button
+                  id="clearAllBtn"
+                  type="button"
+                  class="text-red-600 hover:text-red-700 font-bold py-1.5 px-2 min-h-[36px] disabled:opacity-40"
+                  data-i18n="clearAllBtn"
+                >
+                  Clear All Data
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ==================== FLOATING SIDE SLIDER HANDLES ==================== -->
+    <!-- Docked Right on Page 1 (Entry Desk) -->
+    <button
+      id="handleToTotals"
+      type="button"
+      aria-label="Slide to Totals"
+      class="side-handle side-handle-right bg-[#0b4a33]/95 hover:bg-[#0e5a3e] text-white border border-amber-300/40 shadow-lg px-2.5 py-3 min-h-[52px] flex items-center gap-1.5 text-xs font-bold"
+    >
+      <span class="text-amber-300 text-sm leading-none">◀</span>
+      <span data-i18n="handleTotals">Totals</span>
+    </button>
+
+    <!-- Docked Left on Page 2 (Totals & Ledger) -->
+    <button
+      id="handleToEntry"
+      type="button"
+      aria-label="Slide to Entry Desk"
+      class="side-handle side-handle-left hidden bg-[#0b4a33]/95 hover:bg-[#0e5a3e] text-white border border-amber-300/40 shadow-lg px-2.5 py-3 min-h-[52px] flex items-center gap-1.5 text-xs font-bold"
+    >
+      <span data-i18n="handleEntry">Entry</span>
+      <span class="text-amber-300 text-sm leading-none">▶</span>
+    </button>
+
+  </div>
+
+  <!-- ==================== DEDICATED PRINT / PDF VIEW ==================== -->
+  <div id="printReportView" class="print-only hidden">
+    <div class="border-b-2 border-[#0e5a3e] pb-3 mb-4 flex items-end justify-between">
+      <div>
+        <h1 id="printTitle" class="text-2xl font-bold text-[#0b4a33]">Mama's Reception — Gift & Cash Ledger</h1>
+        <p class="text-xs text-gray-600 mt-1">
+          <span id="printEventDate"></span> &nbsp;|&nbsp; <span id="printTimestamp"></span>
+        </p>
+      </div>
+      <div class="text-right text-xs font-bold text-[#0e5a3e]" data-i18n="printSubtitle">
+        Official Collection Summary
+      </div>
+    </div>
+
+    <!-- Print Summary Bar -->
+    <div class="grid grid-cols-4 gap-3 mb-4 text-center">
+      <div class="border border-gray-300 rounded-lg p-2.5 bg-gray-50">
+        <div class="text-[11px] uppercase font-semibold text-gray-600" data-i18n="printGuestsHdr">Total Guests</div>
+        <div id="printTotalGuests" class="text-lg font-bold text-gray-900 mt-0.5">0</div>
+      </div>
+      <div class="border border-emerald-300 rounded-lg p-2.5 bg-emerald-50">
+        <div class="text-[11px] uppercase font-semibold text-[#0b4a33]" data-i18n="printCashHdr">Total Cash (BDT)</div>
+        <div id="printTotalCash" class="text-lg font-bold text-[#0b4a33] mt-0.5">৳0</div>
+      </div>
+      <div class="border border-amber-300 rounded-lg p-2.5 bg-amber-50">
+        <div class="text-[11px] uppercase font-semibold text-amber-800" data-i18n="printGiftsHdr">Total Gifts</div>
+        <div id="printTotalGifts" class="text-lg font-bold text-amber-800 mt-0.5">0</div>
+      </div>
+      <div class="border border-gray-300 rounded-lg p-2.5 bg-gray-50">
+        <div class="text-[11px] uppercase font-semibold text-gray-600" data-i18n="printBreakdownHdr">Breakdown</div>
+        <div id="printBreakdown" class="text-xs font-semibold text-gray-800 mt-1">Cash: 0 | Gift: 0 | Both: 0</div>
+      </div>
+    </div>
+
+    <!-- Bordered Print Table -->
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th style="width: 48px;" data-i18n="colSl">SL</th>
+          <th data-i18n="colName">Guest Name</th>
+          <th data-i18n="colAddress">Address</th>
+          <th style="width: 85px;" data-i18n="colType">Type</th>
+          <th style="width: 110px; text-align: right;" data-i18n="colAmount">Amount (৳)</th>
+          <th data-i18n="colGift">Gifts / Notes</th>
+        </tr>
+      </thead>
+      <tbody id="printTableBody"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4" id="printFootGuests">TOTAL — Guests: 0</td>
+          <td style="text-align: right;" id="printFootCash">৳0</td>
+          <td id="printFootGifts">Gifts: 0</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <!-- ==================== GOOGLE SHEET CLOUD BACKUP MODAL ==================== -->
+  <div id="sheetModal" class="no-print hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-emerald-900/15 my-auto">
+      <div class="px-5 py-4 bg-gradient-to-r from-[#0b4a33] to-[#0e5a3e] text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300 text-base">☁️</span>
+          <h3 class="font-bold text-base" data-i18n="sheetModalTitle">Google Sheet Cloud Backup</h3>
+        </div>
+        <button id="closeSheetModalBtn" type="button" class="w-10 h-10 rounded-lg hover:bg-white/10 flex items-center justify-center text-emerald-100 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-5 overflow-y-auto">
+        <!-- Connection Status Card -->
+        <div class="rounded-xl bg-[#f6f8f7] border border-emerald-900/15 p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0e5a3e]" data-i18n="sheetConnStatusLabel">Connection Status</span>
+            <span id="modalSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-200 text-gray-700">
+              <span id="modalSyncDot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+              <span id="modalSyncStateText">Sheet: Off</span>
+            </span>
+          </div>
+          <div class="text-xs text-gray-600 flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span><span data-i18n="lastSyncedLabel">Last synced</span>: <strong id="modalLastSynced" class="text-gray-900">Never</strong></span>
+            <span><span data-i18n="syncedEntriesLabel">Local entries</span>: <strong id="modalEntryCount" class="text-[#0b4a33]">0</strong></span>
+          </div>
+          <p id="modalErrorBox" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 mt-1"></p>
+        </div>
+
+        <!-- Webhook URL Input -->
+        <div class="space-y-2">
+          <label for="sheetUrlInput" class="block text-sm font-semibold text-gray-800" data-i18n="sheetUrlLabel">Google Apps Script Web App URL</label>
+          <input
+            id="sheetUrlInput"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 min-h-[46px] rounded-xl border border-gray-300 focus:border-[#0e5a3e] outline-none"
+          />
+          <button
+            id="saveTestSheetBtn"
+            type="button"
+            class="w-full py-3 px-4 min-h-[46px] rounded-xl bg-[#0e5a3e] hover:bg-[#0b4a33] text-white font-bold text-sm transition shadow-sm"
+            data-i18n="saveTestBtn"
+          >
+            Save & Test Connection
+          </button>
+        </div>
+
+        <!-- Sync & Restore Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            id="syncAllNowBtn"
+            type="button"
+            class="py-3 px-4 min-h-[46px] rounded-xl bg-[#f59e0b] hover:bg-amber-400 text-[#0b4a33] font-bold text-sm transition flex items-center justify-center gap-2 shadow-xs"
+          >
+            <span>🔄</span>
+            <span data-i18n="syncAllNowBtn">Sync All Now</span>
+          </button>
+          <button
+            id="restoreFromSheetBtn"
+            type="button"
+            class="py-3 px-4 min-h-[46px] rounded-xl bg-white hover:bg-emerald-50 border-2 border-[#0e5a3e] text-[#0b4a33] font-bold text-sm transition flex items-center justify-center gap-2"
+          >
+            <span>⬇️</span>
+            <span data-i18n="restoreSheetBtn">Restore from Google Sheet</span>
+          </button>
+        </div>
+
+        <!-- Inline Restore Confirmation Box -->
+        <div id="restoreConfirmBox" class="hidden rounded-xl bg-amber-50 border-2 border-amber-400 p-3.5 space-y-2.5">
+          <p id="restoreConfirmText" class="text-sm font-semibold text-amber-950"></p>
+          <div class="flex items-center justify-end gap-2">
+            <button id="cancelRestoreBtn" type="button" class="px-3.5 py-2 min-h-[42px] rounded-xl border border-amber-300 bg-white text-xs font-bold text-gray-700" data-i18n="cancelBtn">Cancel</button>
+            <button id="confirmRestoreBtn" type="button" class="px-3.5 py-2 min-h-[42px] rounded-xl bg-[#0e5a3e] text-xs font-bold text-white" data-i18n="confirmRestoreBtn">Yes, Restore Entries</button>
+          </div>
+        </div>
+
+        <!-- Offline File Backup -->
+        <div class="pt-4 border-t border-gray-200 space-y-2.5">
+          <div>
+            <h4 class="text-sm font-bold text-gray-800" data-i18n="offlineBackupTitle">Offline File Backup (Zero-Internet Safety Net)</h4>
+            <p class="text-xs text-gray-500 mt-0.5" data-i18n="offlineBackupDesc">Download a full JSON snapshot to your phone or restore from a saved JSON file anytime.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              id="downloadJsonBtn"
+              type="button"
+              class="py-2.5 px-3 min-h-[44px] rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-xs sm:text-sm transition"
+              data-i18n="downloadJsonBtn"
+            >
+              Download JSON Backup
+            </button>
+            <button
+              id="restoreJsonTriggerBtn"
+              type="button"
+              class="py-2.5 px-3 min-h-[44px] rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-xs sm:text-sm transition"
+              data-i18n="restoreJsonBtn"
+            >
+              Restore JSON File
+            </button>
+            <input id="restoreJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT ENTRY MODAL ==================== -->
+  <div id="editModal" class="no-print hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200 my-auto">
+      <div class="px-5 py-3.5 bg-[#0b4a33] text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">
+          <span data-i18n="editModalTitle">Edit Entry</span>
+          <span id="editModalSerial" class="ml-1.5 text-amber-300"></span>
+        </h3>
+        <button id="closeEditModalBtn" type="button" class="w-10 h-10 rounded-lg hover:bg-white/10 flex items-center justify-center text-emerald-200 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <form id="editForm" class="p-5 space-y-4">
+        <input type="hidden" id="editId" />
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1" data-i18n="guestNameLabel">Guest Name (Bangla / English)</label>
+          <input id="editName" type="text" required class="w-full px-3.5 py-2.5 min-h-[46px] rounded-xl border border-gray-300 focus:border-[#0e5a3e] outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1" data-i18n="addressLabel">Address</label>
+          <input id="editAddress" type="text" class="w-full px-3.5 py-2.5 min-h-[46px] rounded-xl border border-gray-300 focus:border-[#0e5a3e] outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1" data-i18n="typeLabel">Contribution Type</label>
+          <select id="editType" class="w-full px-3.5 py-2.5 min-h-[46px] rounded-xl border border-gray-300 focus:border-[#0e5a3e] outline-none bg-white">
+            <option value="money">Money (টাকা)</option>
+            <option value="gift">Gift (উপহার)</option>
+            <option value="both">Both (টাকা ও উপহার)</option>
+          </select>
+        </div>
+        <div id="editMoneyGroup">
+          <label class="block text-xs font-semibold text-[#0b4a33] mb-1" data-i18n="amountLabel">Cash Amount (৳)</label>
+          <input id="editAmount" type="text" inputmode="numeric" class="w-full px-3.5 py-2.5 min-h-[46px] rounded-xl border border-emerald-300 focus:border-[#0e5a3e] outline-none font-bold" />
+        </div>
+        <div id="editGiftGroup" class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-amber-900 mb-1" data-i18n="giftQtyLabel">Gift Qty</label>
+            <input id="editGiftQty" type="text" inputmode="numeric" class="w-full px-3 py-2.5 min-h-[46px] rounded-xl border border-amber-300 focus:border-amber-500 outline-none font-bold" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-amber-900 mb-1" data-i18n="giftNoteLabel">Gift Note</label>
+            <input id="editGiftNote" type="text" class="w-full px-3 py-2.5 min-h-[46px] rounded-xl border border-amber-300 focus:border-amber-500 outline-none" />
+          </div>
+        </div>
+        <p id="editFormError" class="hidden text-xs font-semibold text-red-600"></p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelEditBtn" class="px-4 py-2.5 min-h-[44px] rounded-xl border border-gray-300 text-sm font-semibold text-gray-700" data-i18n="cancelBtn">Cancel</button>
+          <button type="submit" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-[#0e5a3e] hover:bg-[#0b4a33] text-white text-sm font-bold" data-i18n="saveChangesBtn">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CLEAR ALL DOUBLE-CONFIRM MODAL ==================== -->
+  <div id="clearModal" class="no-print hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 border border-red-200">
+      <div class="flex items-center gap-3 text-red-600 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-xl">⚠️</div>
+        <h3 class="font-bold text-base text-gray-900" data-i18n="clearModalTitle">Clear All Entries?</h3>
+      </div>
+      <p id="clearModalDesc" class="text-sm text-gray-600 mb-4" data-i18n="clearModalStep1">
+        This will permanently delete all recorded guests, cash amounts, and gifts. Consider exporting Excel or PDF first.
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelClearBtn" type="button" class="px-4 py-2.5 min-h-[44px] rounded-xl border border-gray-300 text-sm font-semibold text-gray-700" data-i18n="cancelBtn">Cancel</button>
+        <button id="confirmClearBtn" type="button" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold" data-i18n="clearConfirmStep1">Yes, Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NON-INTRUSIVE UNDO TOAST ==================== -->
+  <div id="toastContainer" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw]">
+    <div class="toast-animate bg-[#0b4a33] text-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-400/40 flex items-center gap-3 text-sm">
+      <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+      <span id="toastMessage" class="font-medium truncate">Entry saved!</span>
+      <button id="toastUndoBtn" type="button" class="hidden ml-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-[#f59e0b] hover:bg-amber-400 text-[#0b4a33] text-xs font-bold transition shrink-0">
+        Undo
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------- STORAGE KEYS --------------------
+      const STORAGE_KEYS = {
+        ENTRIES: 'reception_portal_entries_v2',
+        LEGACY_V1: 'reception_portal_entries_v1',
+        LEGACY_MAMA: 'mama_reception_entries_v1',
+        SHEET_URL: 'reception_portal_sheet_url',
+        UNSYNCED: 'reception_sheet_unsynced',
+        LAST_SYNCED: 'reception_sheet_last_synced',
+        META: 'mama_reception_meta_v1',
+        LANG: 'mama_reception_lang_v1'
+      };
+
+      // -------------------- TRANSLATIONS (EN / বাংলা) --------------------
+      const I18N = {
+        en: {
+          tabEntry: 'Entry Desk',
+          tabTotals: 'Totals & List',
+          handleTotals: 'Totals',
+          handleEntry: 'Entry',
+          hideBackBtn: 'Hide / Back to Entry',
+          exportExcel: 'Export Excel',
+          generatePdf: 'Generate PDF',
+          totalCashLabel: 'Total Cash Collected',
+          bdtCurrency: 'Bangladeshi Taka (BDT)',
+          totalGiftsLabel: 'Total Gifts Collected',
+          giftBoxesSub: 'Total gift items / boxes',
+          totalGuestsLabel: 'Total Guests',
+          breakdownCash: 'Cash',
+          breakdownGift: 'Gift',
+          breakdownBoth: 'Both',
+          newEntryTitle: 'New Guest Entry',
+          guestNameLabel: 'Guest Name (Bangla / English)',
+          guestNamePlaceholder: 'e.g., মোঃ রহিম উদ্দিন / Rahim Uddin',
+          addressLabel: 'Address',
+          optionalSkip: 'Optional / Skip',
+          addressPlaceholder: 'e.g., ঝিনাইদহ / Jhenaidah (Leave blank to skip)',
+          typeLabel: 'Contribution Type',
+          typeMoney: 'Money',
+          typeGift: 'Gift',
+          typeBoth: 'Both',
+          amountLabel: 'Cash Amount (৳)',
+          banglaDigitsHint: 'Supports ০-৯ & 0-9',
+          customAmountPlaceholder: 'Enter custom amount...',
+          giftQtyLabel: 'Gift Quantity',
+          giftNoteLabel: 'Gift Description / Notes',
+          giftNotePlaceholder: 'e.g., Dinner set, Watch, Wall clock...',
+          saveEntryBtn: 'Save Entry',
+          searchPlaceholder: 'Search by name, address, or gift...',
+          filterAll: 'All',
+          filterMoney: 'Money',
+          filterGift: 'Gift',
+          filterBoth: 'Both',
+          colSl: 'SL',
+          colName: 'Guest Name',
+          colAddress: 'Address',
+          colType: 'Type',
+          colGift: 'Gift / Notes',
+          colAmount: 'Amount (৳)',
+          colTime: 'Time',
+          colActions: 'Actions',
+          emptyTitle: 'No entries yet',
+          emptyDesc: 'Slide back to Entry Desk to record your first guest.',
+          clearAllBtn: 'Clear All Data',
+          editModalTitle: 'Edit Entry',
+          cancelBtn: 'Cancel',
+          saveChangesBtn: 'Save Changes',
+          clearModalTitle: 'Clear All Entries?',
+          clearModalStep1: 'This will permanently delete all recorded guests, cash amounts, and gifts. Consider exporting Excel or PDF first.',
+          clearModalStep2: 'Are you absolutely sure? This action cannot be undone.',
+          clearConfirmStep1: 'Yes, Continue',
+          clearConfirmStep2: 'Permanently Delete All',
+          undoBtn: 'Undo',
+          sheetModalTitle: 'Google Sheet Cloud Backup',
+          sheetConnStatusLabel: 'Connection Status',
+          lastSyncedLabel: 'Last synced',
+          syncedEntriesLabel: 'Local entries',
+          sheetUrlLabel: 'Google Apps Script Web App URL',
+          saveTestBtn: 'Save & Test Connection',
+          syncAllNowBtn: 'Sync All Now',
+          restoreSheetBtn: 'Restore from Google Sheet',
+          confirmRestoreBtn: 'Yes, Restore Entries',
+          offlineBackupTitle: 'Offline File Backup (Zero-Internet Safety Net)',
+          offlineBackupDesc: 'Download a full JSON snapshot to your phone or restore from a saved JSON file anytime.',
+          downloadJsonBtn: 'Download JSON Backup',
+          restoreJsonBtn: 'Restore JSON File',
+          sheetOff: 'Sheet: Off',
+          sheetSynced: 'Synced',
+          sheetSyncing: 'Syncing...',
+          sheetPending: 'Pending',
+          sheetError: 'Sync Error',
+          printSubtitle: 'Official Collection Summary',
+          printGuestsHdr: 'Total Guests',
+          printCashHdr: 'Total Cash (BDT)',
+          printGiftsHdr: 'Total Gifts',
+          printBreakdownHdr: 'Breakdown',
+          footerShowing: 'TOTAL',
+          errNameRequired: 'Please enter the guest name.',
+          errAmountInvalid: 'Please enter a valid cash amount greater than 0.',
+          errGiftQtyInvalid: 'Gift quantity must be at least 1.',
+          toastAdded: (name) => `Saved — ${name}`,
+          toastUndoneAdd: (name) => `Removed — ${name}`,
+          toastUndoneDelete: (name) => `Restored — ${name}`,
+          toastUpdated: (name) => `Updated — ${name}`,
+          toastDeleted: (name) => `Deleted — ${name}`,
+          toastCleared: 'All entries cleared.',
+          toastCsvDone: 'Excel (.csv) downloaded!',
+          toastJsonDone: 'JSON backup downloaded!',
+          toastJsonRestored: (n) => `Restored ${n} entries from JSON!`,
+          toastSheetRestored: (n) => `Restored ${n} entries from Google Sheet!`
+        },
+        bn: {
+          tabEntry: 'এন্ট্রি ডেস্ক',
+          tabTotals: 'মোট ও তালিকা',
+          handleTotals: 'মোট',
+          handleEntry: 'এন্ট্রি',
+          hideBackBtn: 'লুকান / এন্ট্রি পেজ',
+          exportExcel: 'এক্সেল ডাউনলোড',
+          generatePdf: 'পিডিএফ / প্রিন্ট',
+          totalCashLabel: 'মোট টাকা',
+          bdtCurrency: 'বাংলাদেশি টাকা (BDT)',
+          totalGiftsLabel: 'মোট উপহার',
+          giftBoxesSub: 'মোট উপহার সংখ্যা',
+          totalGuestsLabel: 'মোট অতিথি',
+          breakdownCash: 'টাকা',
+          breakdownGift: 'উপহার',
+          breakdownBoth: 'উভয়',
+          newEntryTitle: 'নতুন অতিথি এন্ট্রি',
+          guestNameLabel: 'অতিথির নাম (বাংলা / English)',
+          guestNamePlaceholder: 'যেমন: মোঃ রহিম উদ্দিন / Rahim Uddin',
+          addressLabel: 'ঠিকানা',
+          optionalSkip: 'ঐচ্ছিক / বাদ দিন',
+          addressPlaceholder: 'যেমন: ঝিনাইদহ / Jhenaidah (খালি রাখতে পারেন)',
+          typeLabel: 'অবদানের ধরন',
+          typeMoney: 'টাকা',
+          typeGift: 'উপহার',
+          typeBoth: 'উভয়',
+          amountLabel: 'টাকার পরিমাণ (৳)',
+          banglaDigitsHint: 'বাংলা ০-৯ ও ইংরেজি 0-9 সাপোর্ট করে',
+          customAmountPlaceholder: 'টাকার পরিমাণ লিখুন...',
+          giftQtyLabel: 'উপহারের সংখ্যা',
+          giftNoteLabel: 'উপহারের বিবরণ / নোট',
+          giftNotePlaceholder: 'যেমন: ডিনার সেট, ঘড়ি...',
+          saveEntryBtn: 'এন্ট্রি সেভ করুন',
+          searchPlaceholder: 'নাম, ঠিকানা বা উপহার দিয়ে খুঁজুন...',
+          filterAll: 'সব',
+          filterMoney: 'টাকা',
+          filterGift: 'উপহার',
+          filterBoth: 'উভয়',
+          colSl: 'নং',
+          colName: 'অতিথির নাম',
+          colAddress: 'ঠিকানা',
+          colType: 'ধরন',
+          colGift: 'উপহার / নোট',
+          colAmount: 'টাকা (৳)',
+          colTime: 'সময়',
+          colActions: 'অ্যাকশন',
+          emptyTitle: 'এখনো কোনো এন্ট্রি নেই',
+          emptyDesc: 'অতিথি যোগ করতে এন্ট্রি ডেস্ক পেজে ফিরে যান।',
+          clearAllBtn: 'সব ডাটা মুছুন',
+          editModalTitle: 'এন্ট্রি সম্পাদনা',
+          cancelBtn: 'বাতিল',
+          saveChangesBtn: 'সেভ করুন',
+          clearModalTitle: 'সব এন্ট্রি মুছে ফেলবেন?',
+          clearModalStep1: 'এতে সংরক্ষিত সকল অতিথির তালিকা, টাকা ও উপহারের হিসাব মুছে যাবে। আগে পিডিএফ বা এক্সেল ডাউনলোড করে নিন।',
+          clearModalStep2: 'আপনি কি নিশ্চিত? মুছে ফেললে আর ফিরিয়ে আনা যাবে না।',
+          clearConfirmStep1: 'হ্যাঁ, এগিয়ে যান',
+          clearConfirmStep2: 'সব স্থায়ীভাবে মুছুন',
+          undoBtn: 'আনডু',
+          sheetModalTitle: 'গুগল শিট ক্লাউড ব্যাকআপ',
+          sheetConnStatusLabel: 'সংযোগের অবস্থা',
+          lastSyncedLabel: 'সর্বশেষ ব্যাকআপ',
+          syncedEntriesLabel: 'মোট এন্ট্রি',
+          sheetUrlLabel: 'Google Apps Script Web App URL',
+          saveTestBtn: 'সেভ ও কানেকশন টেস্ট করুন',
+          syncAllNowBtn: 'এখনই সব সিঙ্ক করুন',
+          restoreSheetBtn: 'গুগল শিট থেকে রিস্টোর',
+          confirmRestoreBtn: 'হ্যাঁ, রিস্টোর করুন',
+          offlineBackupTitle: 'অফলাইন ফাইল ব্যাকআপ (ইন্টারনেট ছাড়াই)',
+          offlineBackupDesc: 'ফোনে JSON ব্যাকআপ ডাউনলোড করুন অথবা আগের ফাইল থেকে রিস্টোর করুন।',
+          downloadJsonBtn: 'JSON ব্যাকআপ ডাউনলোড',
+          restoreJsonBtn: 'JSON ফাইল রিস্টোর',
+          sheetOff: 'শিট: বন্ধ',
+          sheetSynced: 'সিঙ্কড',
+          sheetSyncing: 'সিঙ্ক হচ্ছে...',
+          sheetPending: 'পেন্ডিং',
+          sheetError: 'সিঙ্ক ত্রুটি',
+          printSubtitle: 'অফিশিয়াল কালেকশন রিপোর্ট',
+          printGuestsHdr: 'মোট অতিথি',
+          printCashHdr: 'মোট টাকা (BDT)',
+          printGiftsHdr: 'মোট উপহার',
+          printBreakdownHdr: 'বিবরণ',
+          footerShowing: 'মোট',
+          errNameRequired: 'অনুগ্রহ করে অতিথির নাম লিখুন।',
+          errAmountInvalid: 'অনুগ্রহ করে সঠিক টাকার পরিমাণ লিখুন।',
+          errGiftQtyInvalid: 'উপহারের সংখ্যা কমপক্ষে ১ হতে হবে।',
+          toastAdded: (name) => `সেভ হয়েছে — ${name}`,
+          toastUndoneAdd: (name) => `বাতিল করা হয়েছে — ${name}`,
+          toastUndoneDelete: (name) => `ফিরিয়ে আনা হয়েছে — ${name}`,
+          toastUpdated: (name) => `আপডেট হয়েছে — ${name}`,
+          toastDeleted: (name) => `মুছে ফেলা হয়েছে — ${name}`,
+          toastCleared: 'সকল এন্ট্রি মুছে ফেলা হয়েছে।',
+          toastCsvDone: 'এক্সেল (.csv) ফাইল ডাউনলোড হয়েছে!',
+          toastJsonDone: 'JSON ব্যাকআপ ডাউনলোড হয়েছে!',
+          toastJsonRestored: (n) => `JSON থেকে ${n}টি এন্ট্রি রিস্টোর হয়েছে!`,
+          toastSheetRestored: (n) => `গুগল শিট থেকে ${n}টি এন্ট্রি রিস্টোর হয়েছে!`
+        }
+      };
+
+      // -------------------- STATE --------------------
+      const state = {
+        currentPage: 0, // 0 = Entry Desk (default), 1 = Totals & Ledger
+        entries: [],
+        lang: 'en',
+        selectedType: 'money',
+        activeFilter: 'all',
+        searchQuery: '',
+        eventTitle: "Mama's Reception — Gift & Cash Ledger",
+        eventDate: new Date().toISOString().slice(0, 10),
+        undoAction: null,
+        clearStep: 1,
+
+        // Google Sheet Sync
+        sheetUrl: '',
+        syncStatus: 'off', // 'off' | 'synced' | 'syncing' | 'pending' | 'error'
+        unsyncedChanges: false,
+        lastSyncedAt: '',
+        lastSyncError: '',
+        isSyncing: false,
+        syncQueue: [],
+        pendingRestoreEntries: null
+      };
+
+      // -------------------- UTILITIES --------------------
+      function normalizeDigits(str) {
+        if (str == null) return '';
+        const bnMap = {
+          '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4',
+          '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9'
+        };
+        return String(str)
+          .replace(/[০-৯]/g, (d) => bnMap[d])
+          .replace(/[^0-9]/g, '');
+      }
+
+      function formatBDT(amount) {
+        const num = Number(amount) || 0;
+        return '৳' + num.toLocaleString('en-IN');
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function formatTime(isoStr) {
+        try {
+          return new Date(isoStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch {
+          return '';
+        }
+      }
+
+      function getNextSerial() {
+        if (state.entries.length === 0) return 1;
+        return Math.max(...state.entries.map((e) => Number(e.serial) || 0)) + 1;
+      }
+
+      function normalizeEntry(raw, fallbackSerial) {
+        return {
+          id: String(raw.id || ('entry_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
+          serial: Number(raw.serial) || fallbackSerial || 1,
+          name: String(raw.name || raw.guestName || '').trim(),
+          address: String(raw.address || '').trim(),
+          type: ['money', 'gift', 'both'].includes(raw.type) ? raw.type : 'money',
+          amount: Number(raw.amount) || 0,
+          giftCount: Number(raw.giftCount != null ? raw.giftCount : (raw.giftQty || (raw.type === 'gift' || raw.type === 'both' ? 1 : 0))) || 0,
+          giftNote: String(raw.giftNote || raw.gift || '').trim(),
+          timestamp: raw.timestamp || raw.createdAt || new Date().toISOString()
+        };
+      }
+
+      // -------------------- STORAGE & AUTO-DETECTION --------------------
+      function detectSavedSheetUrl() {
+        const preferredKeys = [
+          'reception_portal_sheet_url',
+          'reception_sheet_url',
+          'reception_sheet_webhook_url',
+          'reception_portal_gas_url'
+        ];
+        for (const k of preferredKeys) {
+          const val = (localStorage.getItem(k) || '').trim();
+          if (val.startsWith('https://script.google.com/macros/s/')) {
+            localStorage.setItem(STORAGE_KEYS.SHEET_URL, val);
+            return val;
+          }
+        }
+        // Scan all localStorage keys as a safety net
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            const val = (localStorage.getItem(key) || '').trim();
+            if (val.startsWith('https://script.google.com/macros/s/')) {
+              localStorage.setItem(STORAGE_KEYS.SHEET_URL, val);
+              return val;
+            }
+          }
+        } catch {}
+        return '';
+      }
+
+      function loadFromStorage() {
+        try {
+          let rawEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES);
+          if (!rawEntries || rawEntries === '[]') {
+            const legacy = localStorage.getItem(STORAGE_KEYS.LEGACY_V1) || localStorage.getItem(STORAGE_KEYS.LEGACY_MAMA);
+            if (legacy) rawEntries = legacy;
+          }
+          if (rawEntries) {
+            const parsed = JSON.parse(rawEntries);
+            if (Array.isArray(parsed)) {
+              state.entries = parsed.map((item, idx) => normalizeEntry(item, idx + 1));
+              localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+            }
+          }
+
+          const savedMeta = localStorage.getItem(STORAGE_KEYS.META);
+          if (savedMeta) {
+            const meta = JSON.parse(savedMeta);
+            if (meta.eventTitle) state.eventTitle = meta.eventTitle;
+            if (meta.eventDate) state.eventDate = meta.eventDate;
+          }
+
+          const savedLang = localStorage.getItem(STORAGE_KEYS.LANG);
+          if (savedLang === 'en' || savedLang === 'bn') state.lang = savedLang;
+
+          state.sheetUrl = detectSavedSheetUrl();
+          state.unsyncedChanges = localStorage.getItem(STORAGE_KEYS.UNSYNCED) === 'true';
+          state.lastSyncedAt = localStorage.getItem(STORAGE_KEYS.LAST_SYNCED) || '';
+
+          if (!state.sheetUrl) {
+            state.syncStatus = 'off';
+          } else if (state.unsyncedChanges) {
+            state.syncStatus = 'pending';
+          } else {
+            state.syncStatus = 'synced';
+          }
+        } catch (err) {
+          console.error('Storage load error:', err);
+        }
+      }
+
+      function saveEntriesLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+        } catch (err) {
+          console.error('Storage save error:', err);
+        }
+      }
+
+      function setUnsyncedFlag(flag) {
+        state.unsyncedChanges = !!flag;
+        try {
+          localStorage.setItem(STORAGE_KEYS.UNSYNCED, state.unsyncedChanges ? 'true' : 'false');
+        } catch {}
+      }
+
+      function saveMeta() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.META, JSON.stringify({
+            eventTitle: state.eventTitle,
+            eventDate: state.eventDate
+          }));
+        } catch {}
+      }
+
+      // -------------------- DOM ELEMENTS --------------------
+      const els = {
+        sliderViewport: document.getElementById('sliderViewport'),
+        sliderTrack: document.getElementById('sliderTrack'),
+        tabEntryBtn: document.getElementById('tabEntryBtn'),
+        tabTotalsBtn: document.getElementById('tabTotalsBtn'),
+        handleToTotals: document.getElementById('handleToTotals'),
+        handleToEntry: document.getElementById('handleToEntry'),
+        backToEntryBtn: document.getElementById('backToEntryBtn'),
+
+        eventTitleInput: document.getElementById('eventTitleInput'),
+        eventDateInput: document.getElementById('eventDateInput'),
+        langEnBtn: document.getElementById('langEnBtn'),
+        langBnBtn: document.getElementById('langBnBtn'),
+        sheetStatusBtn: document.getElementById('sheetStatusBtn'),
+        sheetStatusDot: document.getElementById('sheetStatusDot'),
+        sheetStatusText: document.getElementById('sheetStatusText'),
+        syncAlertBar: document.getElementById('syncAlertBar'),
+        syncAlertMsg: document.getElementById('syncAlertMsg'),
+        syncAlertRetryBtn: document.getElementById('syncAlertRetryBtn'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        printPdfBtn: document.getElementById('printPdfBtn'),
+
+        // Entry Form
+        nextSerialBadge: document.getElementById('nextSerialBadge'),
+        entryForm: document.getElementById('entryForm'),
+        guestName: document.getElementById('guestName'),
+        guestAddress: document.getElementById('guestAddress'),
+        typeBtns: document.querySelectorAll('.type-btn'),
+        moneySection: document.getElementById('moneySection'),
+        giftSection: document.getElementById('giftSection'),
+        presetBtns: document.querySelectorAll('.preset-btn'),
+        amountInput: document.getElementById('amountInput'),
+        giftQtyInput: document.getElementById('giftQtyInput'),
+        qtyDecBtn: document.getElementById('qtyDecBtn'),
+        qtyIncBtn: document.getElementById('qtyIncBtn'),
+        giftNoteInput: document.getElementById('giftNoteInput'),
+        formError: document.getElementById('formError'),
+
+        // Totals & Ledger
+        statTotalCash: document.getElementById('statTotalCash'),
+        statTotalGifts: document.getElementById('statTotalGifts'),
+        statTotalGuests: document.getElementById('statTotalGuests'),
+        statCashOnly: document.getElementById('statCashOnly'),
+        statGiftOnly: document.getElementById('statGiftOnly'),
+        statBothCount: document.getElementById('statBothCount'),
+        searchInput: document.getElementById('searchInput'),
+        filterTabs: document.querySelectorAll('.filter-tab'),
+        mobileLedgerList: document.getElementById('mobileLedgerList'),
+        desktopLedgerBody: document.getElementById('desktopLedgerBody'),
+        emptyState: document.getElementById('emptyState'),
+        showingCountText: document.getElementById('showingCountText'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+
+        // Print Report
+        printTitle: document.getElementById('printTitle'),
+        printEventDate: document.getElementById('printEventDate'),
+        printTimestamp: document.getElementById('printTimestamp'),
+        printTotalGuests: document.getElementById('printTotalGuests'),
+        printTotalCash: document.getElementById('printTotalCash'),
+        printTotalGifts: document.getElementById('printTotalGifts'),
+        printBreakdown: document.getElementById('printBreakdown'),
+        printTableBody: document.getElementById('printTableBody'),
+        printFootGuests: document.getElementById('printFootGuests'),
+        printFootCash: document.getElementById('printFootCash'),
+        printFootGifts: document.getElementById('printFootGifts'),
+
+        // Sheet Modal
+        sheetModal: document.getElementById('sheetModal'),
+        closeSheetModalBtn: document.getElementById('closeSheetModalBtn'),
+        modalSyncBadge: document.getElementById('modalSyncBadge'),
+        modalSyncDot: document.getElementById('modalSyncDot'),
+        modalSyncStateText: document.getElementById('modalSyncStateText'),
+        modalLastSynced: document.getElementById('modalLastSynced'),
+        modalEntryCount: document.getElementById('modalEntryCount'),
+        modalErrorBox: document.getElementById('modalErrorBox'),
+        sheetUrlInput: document.getElementById('sheetUrlInput'),
+        saveTestSheetBtn: document.getElementById('saveTestSheetBtn'),
+        syncAllNowBtn: document.getElementById('syncAllNowBtn'),
+        restoreFromSheetBtn: document.getElementById('restoreFromSheetBtn'),
+        restoreConfirmBox: document.getElementById('restoreConfirmBox'),
+        restoreConfirmText: document.getElementById('restoreConfirmText'),
+        cancelRestoreBtn: document.getElementById('cancelRestoreBtn'),
+        confirmRestoreBtn: document.getElementById('confirmRestoreBtn'),
+        downloadJsonBtn: document.getElementById('downloadJsonBtn'),
+        restoreJsonTriggerBtn: document.getElementById('restoreJsonTriggerBtn'),
+        restoreJsonInput: document.getElementById('restoreJsonInput'),
+
+        // Edit Modal
+        editModal: document.getElementById('editModal'),
+        editModalSerial: document.getElementById('editModalSerial'),
+        closeEditModalBtn: document.getElementById('closeEditModalBtn'),
+        cancelEditBtn: document.getElementById('cancelEditBtn'),
+        editForm: document.getElementById('editForm'),
+        editId: document.getElementById('editId'),
+        editName: document.getElementById('editName'),
+        editAddress: document.getElementById('editAddress'),
+        editType: document.getElementById('editType'),
+        editMoneyGroup: document.getElementById('editMoneyGroup'),
+        editGiftGroup: document.getElementById('editGiftGroup'),
+        editAmount: document.getElementById('editAmount'),
+        editGiftQty: document.getElementById('editGiftQty'),
+        editGiftNote: document.getElementById('editGiftNote'),
+        editFormError: document.getElementById('editFormError'),
+
+        // Clear Modal
+        clearModal: document.getElementById('clearModal'),
+        clearModalDesc: document.getElementById('clearModalDesc'),
+        cancelClearBtn: document.getElementById('cancelClearBtn'),
+        confirmClearBtn: document.getElementById('confirmClearBtn'),
+
+        // Toast
+        toastContainer: document.getElementById('toastContainer'),
+        toastMessage: document.getElementById('toastMessage'),
+        toastUndoBtn: document.getElementById('toastUndoBtn')
+      };
+
+      // -------------------- TWO-PAGE SLIDER NAVIGATION --------------------
+      function goToPage(pageIndex) {
+        state.currentPage = pageIndex === 1 ? 1 : 0;
+        const isTotals = state.currentPage === 1;
+
+        els.sliderTrack.classList.toggle('show-totals', isTotals);
+
+        // Update top 2-pill switcher
+        if (!isTotals) {
+          els.tabEntryBtn.className = 'py-2 px-3 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-[#0b4a33] shadow-sm';
+          els.tabTotalsBtn.className = 'py-2 px-3 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-emerald-100 hover:text-white';
+        } else {
+          els.tabEntryBtn.className = 'py-2 px-3 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-emerald-100 hover:text-white';
+          els.tabTotalsBtn.className = 'py-2 px-3 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-[#0b4a33] shadow-sm';
+        }
+
+        // Toggle floating side handles
+        els.handleToTotals.classList.toggle('hidden', isTotals);
+        els.handleToEntry.classList.toggle('hidden', !isTotals);
+
+        // Blur active input when sliding to Totals to dismiss mobile keyboard
+        if (isTotals && document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+      }
+
+      els.tabEntryBtn.addEventListener('click', () => goToPage(0));
+      els.tabTotalsBtn.addEventListener('click', () => goToPage(1));
+      els.backToEntryBtn.addEventListener('click', () => goToPage(0));
+
+      // Floating Side Handle: Tap + Horizontal Drag (>35px)
+      function attachHandleGesture(handleEl, targetPage) {
+        let startX = 0;
+        let moved = false;
+
+        handleEl.addEventListener('touchstart', (e) => {
+          if (!e.touches || !e.touches[0]) return;
+          startX = e.touches[0].clientX;
+          moved = false;
+        }, { passive: true });
+
+        handleEl.addEventListener('touchmove', (e) => {
+          if (!e.touches || !e.touches[0]) return;
+          const dx = e.touches[0].clientX - startX;
+          if (Math.abs(dx) > 35) {
+            moved = true;
+            if (targetPage === 1 && dx < -35) goToPage(1);
+            if (targetPage === 0 && dx > 35) goToPage(0);
+          }
+        }, { passive: true });
+
+        handleEl.addEventListener('click', () => {
+          if (!moved) goToPage(targetPage);
+          moved = false;
+        });
+      }
+
+      attachHandleGesture(els.handleToTotals, 1);
+      attachHandleGesture(els.handleToEntry, 0);
+
+      // Gentle Horizontal Swipe on Slider Viewport (protects vertical scroll & Safari left-edge back gesture)
+      (function setupSafeHorizontalSwipe() {
+        let startX = 0;
+        let startY = 0;
+        let tracking = false;
+
+        els.sliderViewport.addEventListener('touchstart', (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          const x = e.touches[0].clientX;
+          if (x <= 24) return; // Ignore Safari's extreme-left-edge back gesture
+          startX = x;
+          startY = e.touches[0].clientY;
+          tracking = true;
+        }, { passive: true });
+
+        els.sliderViewport.addEventListener('touchend', (e) => {
+          if (!tracking || !e.changedTouches || !e.changedTouches[0]) return;
+          tracking = false;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          // Trigger only if clearly horizontal (>60px) and not vertical scroll
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+            if (dx < 0 && state.currentPage === 0) goToPage(1);
+            else if (dx > 0 && state.currentPage === 1) goToPage(0);
+          }
+        }, { passive: true });
+      })();
+
+      // -------------------- GOOGLE SHEETS SYNC ENGINE --------------------
+      function updateSyncUI() {
+        const t = I18N[state.lang];
+        const status = state.syncStatus;
+
+        els.sheetStatusDot.className = 'w-2.5 h-2.5 rounded-full shrink-0';
+        els.modalSyncDot.className = 'w-2 h-2 rounded-full';
+        els.modalSyncBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold';
+
+        if (status === 'off') {
+          els.sheetStatusDot.classList.add('bg-gray-400');
+          els.sheetStatusText.textContent = t.sheetOff;
+          els.modalSyncDot.classList.add('bg-gray-500');
+          els.modalSyncBadge.classList.add('bg-gray-200', 'text-gray-700');
+          els.modalSyncStateText.textContent = t.sheetOff;
+          els.syncAlertBar.classList.add('hidden');
+        } else if (status === 'synced') {
+          els.sheetStatusDot.classList.add('bg-emerald-400');
+          els.sheetStatusText.textContent = t.sheetSynced;
+          els.modalSyncDot.classList.add('bg-emerald-500');
+          els.modalSyncBadge.classList.add('bg-emerald-100', 'text-emerald-800');
+          els.modalSyncStateText.textContent = t.sheetSynced;
+          els.syncAlertBar.classList.add('hidden');
+        } else if (status === 'syncing') {
+          els.sheetStatusDot.classList.add('bg-amber-400', 'animate-pulse');
+          els.sheetStatusText.textContent = t.sheetSyncing;
+          els.modalSyncDot.classList.add('bg-amber-500', 'animate-pulse');
+          els.modalSyncBadge.classList.add('bg-amber-100', 'text-amber-800');
+          els.modalSyncStateText.textContent = t.sheetSyncing;
+          els.syncAlertBar.classList.add('hidden');
+        } else if (status === 'pending') {
+          els.sheetStatusDot.classList.add('bg-amber-400', 'animate-pulse');
+          els.sheetStatusText.textContent = t.sheetPending;
+          els.modalSyncDot.classList.add('bg-amber-500', 'animate-pulse');
+          els.modalSyncBadge.classList.add('bg-amber-100', 'text-amber-800');
+          els.modalSyncStateText.textContent = t.sheetPending;
+          els.syncAlertMsg.textContent = 'Offline / Pending — saved locally, waiting to sync.';
+          els.syncAlertBar.classList.remove('hidden');
+        } else if (status === 'error') {
+          els.sheetStatusDot.classList.add('bg-red-500');
+          els.sheetStatusText.textContent = t.sheetError;
+          els.modalSyncDot.classList.add('bg-red-600');
+          els.modalSyncBadge.classList.add('bg-red-100', 'text-red-800');
+          els.modalSyncStateText.textContent = t.sheetError;
+          els.syncAlertMsg.textContent = 'Google Sheet sync failed. Entries are safe locally.';
+          els.syncAlertBar.classList.remove('hidden');
+        }
+
+        els.modalLastSynced.textContent = state.lastSyncedAt ? formatTime(state.lastSyncedAt) : 'Never';
+        els.modalEntryCount.textContent = String(state.entries.length);
+
+        if (state.lastSyncError) {
+          els.modalErrorBox.textContent = state.lastSyncError;
+          els.modalErrorBox.classList.remove('hidden');
+        } else {
+          els.modalErrorBox.classList.add('hidden');
+        }
+      }
+
+      async function postToSheet(payload) {
+        const res = await fetch(state.sheetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || (!data.ok && data.status !== 'ok' && !data.success)) {
+          throw new Error((data && data.error) || 'Invalid response from Google Sheet');
+        }
+        return data;
+      }
+
+      function enqueueSheetSync(payload) {
+        if (!state.sheetUrl) {
+          state.syncStatus = 'off';
+          updateSyncUI();
+          return;
+        }
+        if (!navigator.onLine) {
+          setUnsyncedFlag(true);
+          state.syncStatus = 'pending';
+          state.lastSyncError = 'Device is offline. Will auto-sync when connection returns.';
+          updateSyncUI();
+          return;
+        }
+
+        state.syncQueue.push(payload);
+        processSyncQueue();
+      }
+
+      async function processSyncQueue() {
+        if (state.isSyncing || state.syncQueue.length === 0) return;
+        state.isSyncing = true;
+        state.syncStatus = 'syncing';
+        state.lastSyncError = '';
+        updateSyncUI();
+
+        try {
+          while (state.syncQueue.length > 0) {
+            const payload = state.syncQueue.shift();
+            await postToSheet(payload);
+          }
+          setUnsyncedFlag(false);
+          state.lastSyncedAt = new Date().toISOString();
+          localStorage.setItem(STORAGE_KEYS.LAST_SYNCED, state.lastSyncedAt);
+          state.syncStatus = 'synced';
+          state.lastSyncError = '';
+        } catch (err) {
+          state.syncQueue = [];
+          setUnsyncedFlag(true);
+          state.syncStatus = navigator.onLine ? 'error' : 'pending';
+          state.lastSyncError = `Sync failed: ${err.message || 'Network error'}`;
+        } finally {
+          state.isSyncing = false;
+          updateSyncUI();
+        }
+      }
+
+      window.addEventListener('online', () => {
+        if (state.sheetUrl && state.unsyncedChanges) {
+          enqueueSheetSync({ entries: state.entries });
+        }
+      });
+
+      // -------------------- TOAST NOTIFICATION --------------------
+      let toastTimer = null;
+      function showToast(message, showUndo = false) {
+        clearTimeout(toastTimer);
+        els.toastMessage.textContent = message;
+        els.toastUndoBtn.textContent = I18N[state.lang].undoBtn;
+        els.toastUndoBtn.classList.toggle('hidden', !showUndo);
+        els.toastContainer.classList.remove('hidden');
+
+        toastTimer = setTimeout(() => {
+          els.toastContainer.classList.add('hidden');
+        }, 4500);
+      }
+
+      // -------------------- LANGUAGE APPLICATION --------------------
+      function applyLanguage() {
+        const t = I18N[state.lang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (t[key] && typeof t[key] === 'string') el.textContent = t[key];
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          if (t[key] && typeof t[key] === 'string') el.setAttribute('placeholder', t[key]);
+        });
+
+        const activeCls = ['bg-[#f59e0b]', 'text-[#0b4a33]', 'shadow-xs'];
+        const inactiveCls = ['text-emerald-100', 'hover:text-white'];
+        if (state.lang === 'en') {
+          els.langEnBtn.classList.add(...activeCls);
+          els.langEnBtn.classList.remove(...inactiveCls);
+          els.langBnBtn.classList.remove(...activeCls);
+          els.langBnBtn.classList.add(...inactiveCls);
+        } else {
+          els.langBnBtn.classList.add(...activeCls);
+          els.langBnBtn.classList.remove(...inactiveCls);
+          els.langEnBtn.classList.remove(...activeCls);
+          els.langEnBtn.classList.add(...inactiveCls);
+        }
+
+        updateSyncUI();
+        renderAll();
+      }
+
+      // -------------------- CONTRIBUTION TYPE UI --------------------
+      function setContributionType(type) {
+        state.selectedType = type;
+        els.typeBtns.forEach((btn) => {
+          const isSelected = btn.dataset.type === type;
+          btn.className = isSelected
+            ? 'type-btn py-2.5 px-2 min-h-[54px] rounded-xl border-2 border-[#0e5a3e] bg-[#0e5a3e] text-white text-sm font-bold transition flex flex-col items-center justify-center gap-0.5 shadow-sm'
+            : 'type-btn py-2.5 px-2 min-h-[54px] rounded-xl border-2 border-gray-200 bg-white hover:border-emerald-300 text-gray-700 text-sm font-bold transition flex flex-col items-center justify-center gap-0.5';
+        });
+
+        els.moneySection.classList.toggle('hidden', type === 'gift');
+        els.giftSection.classList.toggle('hidden', type === 'money');
+        els.formError.classList.add('hidden');
+      }
+
+      function highlightPreset(val) {
+        els.presetBtns.forEach((btn) => {
+          const isMatch = Number(btn.dataset.preset) === Number(val);
+          if (isMatch) {
+            btn.classList.add('bg-[#0e5a3e]', 'text-white', 'border-[#0e5a3e]');
+            btn.classList.remove('bg-white', 'text-[#0b4a33]', 'border-emerald-200');
+          } else {
+            btn.classList.remove('bg-[#0e5a3e]', 'text-white', 'border-[#0e5a3e]');
+            btn.classList.add('bg-white', 'text-[#0b4a33]', 'border-emerald-200');
+          }
+        });
+      }
+
+      // -------------------- FILTERING & RENDERING --------------------
+      function getFilteredEntries() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return state.entries.filter((entry) => {
+          if (state.activeFilter !== 'all' && entry.type !== state.activeFilter) return false;
+          if (!q) return true;
+          const haystack = [
+            String(entry.serial),
+            '#' + String(entry.serial),
+            entry.name || '',
+            entry.address || '',
+            entry.giftNote || ''
+          ].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      function getTypeBadge(type) {
+        const t = I18N[state.lang];
+        if (type === 'money') {
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-[#0b4a33]">${t.typeMoney}</span>`;
+        }
+        if (type === 'gift') {
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${t.typeGift}</span>`;
+        }
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">${t.typeBoth}</span>`;
+      }
+
+      function renderStats() {
+        let totalCash = 0;
+        let totalGifts = 0;
+        let cashOnly = 0;
+        let giftOnly = 0;
+        let bothCount = 0;
+
+        state.entries.forEach((e) => {
+          totalCash += Number(e.amount) || 0;
+          totalGifts += Number(e.giftCount) || 0;
+          if (e.type === 'money') cashOnly++;
+          else if (e.type === 'gift') giftOnly++;
+          else if (e.type === 'both') bothCount++;
+        });
+
+        els.statTotalCash.textContent = formatBDT(totalCash);
+        els.statTotalGifts.textContent = totalGifts.toLocaleString('en-IN');
+        els.statTotalGuests.textContent = state.entries.length.toLocaleString('en-IN');
+        els.statCashOnly.textContent = cashOnly;
+        els.statGiftOnly.textContent = giftOnly;
+        els.statBothCount.textContent = bothCount;
+
+        const nextSl = getNextSerial();
+        els.nextSerialBadge.textContent = state.lang === 'bn' ? `অতিথি #${nextSl}` : `Guest #${nextSl}`;
+        els.clearAllBtn.disabled = state.entries.length === 0;
+        els.modalEntryCount.textContent = String(state.entries.length);
+      }
+
+      function renderFilterTabs() {
+        els.filterTabs.forEach((tab) => {
+          const isActive = tab.dataset.filter === state.activeFilter;
+          tab.className = isActive
+            ? 'filter-tab px-3 py-2 min-h-[36px] rounded-lg text-xs font-bold bg-white text-[#0b4a33] shadow-xs transition'
+            : 'filter-tab px-3 py-2 min-h-[36px] rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition';
+        });
+      }
+
+      function renderLedger() {
+        const filtered = getFilteredEntries();
+        const sorted = [...filtered].sort((a, b) => b.serial - a.serial);
+
+        if (state.entries.length === 0) {
+          els.mobileLedgerList.innerHTML = '';
+          els.desktopLedgerBody.innerHTML = '';
+          els.emptyState.classList.remove('hidden');
+        } else {
+          els.emptyState.classList.add('hidden');
+
+          if (sorted.length === 0) {
+            els.mobileLedgerList.innerHTML = `<div class="py-10 text-center text-sm text-gray-500">No matching guests found.</div>`;
+            els.desktopLedgerBody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-sm text-gray-500">No matching guests found.</td></tr>`;
+          } else {
+            // Mobile Cards
+            els.mobileLedgerList.innerHTML = sorted.map((entry) => {
+              const giftText = entry.giftCount > 0
+                ? `🎁 ${entry.giftCount}${entry.giftNote ? ' · ' + escapeHtml(entry.giftNote) : ''}`
+                : '';
+              return `
+                <div class="p-3.5 flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-xs font-bold text-gray-400">#${entry.serial}</span>
+                      <span class="font-bold text-gray-900 truncate">${escapeHtml(entry.name)}</span>
+                      ${getTypeBadge(entry.type)}
+                    </div>
+                    ${entry.address ? `<p class="text-xs text-gray-500 truncate">📍 ${escapeHtml(entry.address)}</p>` : ''}
+                    <div class="flex items-center flex-wrap gap-3 text-xs pt-0.5">
+                      ${entry.amount > 0 ? `<span class="font-extrabold text-[#0b4a33] text-sm">${formatBDT(entry.amount)}</span>` : ''}
+                      ${giftText ? `<span class="font-semibold text-amber-800">${giftText}</span>` : ''}
+                      <span class="text-gray-400">${formatTime(entry.timestamp)}</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-action="edit" data-id="${entry.id}" class="p-2.5 min-w-[44px] min-h-[44px] rounded-xl text-gray-500 hover:text-[#0e5a3e] hover:bg-emerald-50 flex items-center justify-center" title="Edit">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    <button type="button" data-action="delete" data-id="${entry.id}" class="p-2.5 min-w-[44px] min-h-[44px] rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center" title="Delete">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            // Desktop Table Rows
+            els.desktopLedgerBody.innerHTML = sorted.map((entry) => {
+              const addrDisplay = entry.address ? escapeHtml(entry.address) : '<span class="text-gray-400">—</span>';
+              const giftDisplay = entry.giftCount > 0
+                ? `<span class="font-bold text-amber-700">${entry.giftCount}</span>${entry.giftNote ? `<span class="text-xs text-gray-500 block truncate max-w-[160px]" title="${escapeHtml(entry.giftNote)}">${escapeHtml(entry.giftNote)}</span>` : ''}`
+                : '<span class="text-gray-300">—</span>';
+              const amountDisplay = entry.amount > 0
+                ? `<span class="font-bold text-[#0b4a33]">${formatBDT(entry.amount)}</span>`
+                : '<span class="text-gray-300">—</span>';
+
+              return `
+                <tr class="hover:bg-emerald-50/40 transition">
+                  <td class="py-3 px-4 font-bold text-gray-500">#${entry.serial}</td>
+                  <td class="py-3 px-4 font-semibold text-gray-900">${escapeHtml(entry.name)}</td>
+                  <td class="py-3 px-4 text-gray-600">${addrDisplay}</td>
+                  <td class="py-3 px-4">${getTypeBadge(entry.type)}</td>
+                  <td class="py-3 px-4">${giftDisplay}</td>
+                  <td class="py-3 px-4 text-right whitespace-nowrap">${amountDisplay}</td>
+                  <td class="py-3 px-4 text-right text-xs text-gray-400 whitespace-nowrap">${formatTime(entry.timestamp)}</td>
+                  <td class="py-3 px-4 text-right whitespace-nowrap">
+                    <button type="button" data-action="edit" data-id="${entry.id}" class="p-2 rounded-lg text-gray-500 hover:text-[#0e5a3e] hover:bg-emerald-50" title="Edit">✎</button>
+                    <button type="button" data-action="delete" data-id="${entry.id}" class="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50" title="Delete">🗑</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+
+        els.showingCountText.textContent = `Showing ${filtered.length} of ${state.entries.length} entries`;
+      }
+
+      function renderAll() {
+        renderStats();
+        renderFilterTabs();
+        renderLedger();
+      }
+
+      // -------------------- ADD ENTRY --------------------
+      els.entryForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const t = I18N[state.lang];
+        els.formError.classList.add('hidden');
+
+        const name = els.guestName.value.trim();
+        const address = els.guestAddress.value.trim();
+        const type = state.selectedType;
+
+        if (!name) {
+          els.formError.textContent = t.errNameRequired;
+          els.formError.classList.remove('hidden');
+          els.guestName.focus();
+          return;
+        }
+
+        let amount = 0;
+        let giftCount = 0;
+        let giftNote = '';
+
+        if (type === 'money' || type === 'both') {
+          amount = parseInt(normalizeDigits(els.amountInput.value), 10) || 0;
+          if (amount <= 0) {
+            els.formError.textContent = t.errAmountInvalid;
+            els.formError.classList.remove('hidden');
+            els.amountInput.focus();
+            return;
+          }
+        }
+
+        if (type === 'gift' || type === 'both') {
+          giftCount = parseInt(normalizeDigits(els.giftQtyInput.value), 10) || 0;
+          if (giftCount < 1) {
+            els.formError.textContent = t.errGiftQtyInvalid;
+            els.formError.classList.remove('hidden');
+            els.giftQtyInput.focus();
+            return;
+          }
+          giftNote = els.giftNoteInput.value.trim();
+        }
+
+        const newEntry = {
+          id: 'entry_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          serial: getNextSerial(),
+          name,
+          address,
+          type,
+          amount,
+          giftCount,
+          giftNote,
+          timestamp: new Date().toISOString()
+        };
+
+        state.entries.push(newEntry);
+        state.undoAction = { kind: 'add', entry: newEntry };
+        saveEntriesLocal();
+        renderAll();
+        enqueueSheetSync({ entry: newEntry });
+
+        // Reset form for next guest
+        els.guestName.value = '';
+        els.guestAddress.value = '';
+        els.amountInput.value = '';
+        els.giftQtyInput.value = '1';
+        els.giftNoteInput.value = '';
+        highlightPreset(null);
+        els.guestName.focus();
+
+        // Privacy-safe toast: shows guest name + Undo, NEVER total cash
+        showToast(t.toastAdded(newEntry.name), true);
+      });
+
+      // -------------------- UNDO --------------------
+      els.toastUndoBtn.addEventListener('click', () => {
+        if (!state.undoAction) return;
+        const { kind, entry, index } = state.undoAction;
+        state.undoAction = null;
+
+        if (kind === 'add') {
+          const idx = state.entries.findIndex((e) => e.id === entry.id);
+          if (idx !== -1) {
+            const removed = state.entries.splice(idx, 1)[0];
+            saveEntriesLocal();
+            renderAll();
+            enqueueSheetSync({ action: 'delete', id: removed.id });
+            showToast(I18N[state.lang].toastUndoneAdd(removed.name), false);
+          }
+        } else if (kind === 'delete') {
+          const insertAt = Math.min(Math.max(0, index), state.entries.length);
+          state.entries.splice(insertAt, 0, entry);
+          saveEntriesLocal();
+          renderAll();
+          enqueueSheetSync({ entry });
+          showToast(I18N[state.lang].toastUndoneDelete(entry.name), false);
+        }
+      });
+
+      // -------------------- EDIT & DELETE --------------------
+      function syncEditModalVisibility() {
+        const type = els.editType.value;
+        els.editMoneyGroup.classList.toggle('hidden', type === 'gift');
+        els.editGiftGroup.classList.toggle('hidden', type === 'money');
+      }
+      els.editType.addEventListener('change', syncEditModalVisibility);
+
+      function handleLedgerAction(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+
+        if (action === 'delete') {
+          const idx = state.entries.findIndex((item) => item.id === id);
+          if (idx !== -1) {
+            const removed = state.entries.splice(idx, 1)[0];
+            state.undoAction = { kind: 'delete', entry: removed, index: idx };
+            saveEntriesLocal();
+            renderAll();
+            enqueueSheetSync({ action: 'delete', id: removed.id });
+            showToast(I18N[state.lang].toastDeleted(removed.name), true);
+          }
+        } else if (action === 'edit') {
+          const entry = state.entries.find((item) => item.id === id);
+          if (!entry) return;
+          els.editId.value = entry.id;
+          els.editModalSerial.textContent = `#${entry.serial}`;
+          els.editName.value = entry.name;
+          els.editAddress.value = entry.address || '';
+          els.editType.value = entry.type;
+          els.editAmount.value = entry.amount > 0 ? String(entry.amount) : '';
+          els.editGiftQty.value = entry.giftCount > 0 ? String(entry.giftCount) : '1';
+          els.editGiftNote.value = entry.giftNote || '';
+          els.editFormError.classList.add('hidden');
+          syncEditModalVisibility();
+          els.editModal.classList.remove('hidden');
+          els.editName.focus();
+        }
+      }
+
+      els.mobileLedgerList.addEventListener('click', handleLedgerAction);
+      els.desktopLedgerBody.addEventListener('click', handleLedgerAction);
+
+      function closeEditModal() {
+        els.editModal.classList.add('hidden');
+      }
+      els.closeEditModalBtn.addEventListener('click', closeEditModal);
+      els.cancelEditBtn.addEventListener('click', closeEditModal);
+      els.editModal.addEventListener('click', (e) => {
+        if (e.target === els.editModal) closeEditModal();
+      });
+
+      els.editForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const t = I18N[state.lang];
+        els.editFormError.classList.add('hidden');
+
+        const entry = state.entries.find((item) => item.id === els.editId.value);
+        if (!entry) return;
+
+        const name = els.editName.value.trim();
+        if (!name) {
+          els.editFormError.textContent = t.errNameRequired;
+          els.editFormError.classList.remove('hidden');
+          return;
+        }
+
+        const type = els.editType.value;
+        let amount = 0;
+        let giftCount = 0;
+        let giftNote = '';
+
+        if (type === 'money' || type === 'both') {
+          amount = parseInt(normalizeDigits(els.editAmount.value), 10) || 0;
+          if (amount <= 0) {
+            els.editFormError.textContent = t.errAmountInvalid;
+            els.editFormError.classList.remove('hidden');
+            return;
+          }
+        }
+
+        if (type === 'gift' || type === 'both') {
+          giftCount = parseInt(normalizeDigits(els.editGiftQty.value), 10) || 0;
+          if (giftCount < 1) {
+            els.editFormError.textContent = t.errGiftQtyInvalid;
+            els.editFormError.classList.remove('hidden');
+            return;
+          }
+          giftNote = els.editGiftNote.value.trim();
+        }
+
+        entry.name = name;
+        entry.address = els.editAddress.value.trim();
+        entry.type = type;
+        entry.amount = amount;
+        entry.giftCount = giftCount;
+        entry.giftNote = giftNote;
+
+        saveEntriesLocal();
+        renderAll();
+        closeEditModal();
+        enqueueSheetSync({ entry });
+        showToast(t.toastUpdated(entry.name), false);
+      });
+
+      // -------------------- GOOGLE SHEET MODAL --------------------
+      function openSheetModal() {
+        els.sheetUrlInput.value = state.sheetUrl;
+        els.restoreConfirmBox.classList.add('hidden');
+        state.pendingRestoreEntries = null;
+        updateSyncUI();
+        els.sheetModal.classList.remove('hidden');
+      }
+      function closeSheetModal() {
+        els.sheetModal.classList.add('hidden');
+        els.restoreConfirmBox.classList.add('hidden');
+        state.pendingRestoreEntries = null;
+      }
+
+      els.sheetStatusBtn.addEventListener('click', openSheetModal);
+      els.closeSheetModalBtn.addEventListener('click', closeSheetModal);
+      els.sheetModal.addEventListener('click', (e) => {
+        if (e.target === els.sheetModal) closeSheetModal();
+      });
+
+      els.syncAlertRetryBtn.addEventListener('click', () => {
+        enqueueSheetSync({ entries: state.entries });
+      });
+
+      // Save & Test Connection: POST { action: 'ping' } with GET fallback
+      els.saveTestSheetBtn.addEventListener('click', async () => {
+        const url = els.sheetUrlInput.value.trim();
+        els.modalErrorBox.classList.add('hidden');
+
+        if (!url) {
+          state.sheetUrl = '';
+          localStorage.removeItem(STORAGE_KEYS.SHEET_URL);
+          state.syncStatus = 'off';
+          state.lastSyncError = '';
+          updateSyncUI();
+          showToast('Google Sheet backup disconnected.', false);
+          return;
+        }
+
+        if (!url.startsWith('https://script.google.com/')) {
+          state.lastSyncError = 'Please paste a valid Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec).';
+          updateSyncUI();
+          return;
+        }
+
+        els.saveTestSheetBtn.disabled = true;
+        const origText = els.saveTestSheetBtn.textContent;
+        els.saveTestSheetBtn.textContent = 'Testing...';
+
+        try {
+          let data = null;
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'ping' })
+            });
+            if (res.ok) data = await res.json();
+          } catch {}
+
+          if (!data || (!data.ok && data.status !== 'ok' && !data.success)) {
+            const getRes = await fetch(url, { method: 'GET' });
+            if (!getRes.ok) throw new Error(`HTTP ${getRes.status}`);
+            data = await getRes.json();
+          }
+
+          if (!data || (!data.ok && data.status !== 'ok' && !data.success)) {
+            throw new Error((data && data.error) || 'Unexpected response');
+          }
+
+          state.sheetUrl = url;
+          localStorage.setItem(STORAGE_KEYS.SHEET_URL, url);
+          state.lastSyncError = '';
+          state.syncStatus = 'synced';
+          updateSyncUI();
+          showToast('Google Sheet connected!', false);
+
+          if (state.entries.length > 0) {
+            enqueueSheetSync({ entries: state.entries });
+          }
+        } catch (err) {
+          state.lastSyncError = `Connection test failed: ${err.message || 'Check Web App URL & "Anyone" access.'}`;
+          state.syncStatus = 'error';
+          updateSyncUI();
+        } finally {
+          els.saveTestSheetBtn.disabled = false;
+          els.saveTestSheetBtn.textContent = origText;
+        }
+      });
+
+      // Sync All Now
+      els.syncAllNowBtn.addEventListener('click', () => {
+        if (!state.sheetUrl) {
+          state.lastSyncError = 'Please save your Google Apps Script URL first.';
+          updateSyncUI();
+          return;
+        }
+        enqueueSheetSync({ entries: state.entries });
+      });
+
+      // Restore from Google Sheet (GET with POST { action: 'restore' } fallback)
+      els.restoreFromSheetBtn.addEventListener('click', async () => {
+        const url = state.sheetUrl || els.sheetUrlInput.value.trim();
+        if (!url) {
+          state.lastSyncError = 'Please enter and save your Google Apps Script URL first.';
+          updateSyncUI();
+          return;
+        }
+
+        els.restoreFromSheetBtn.disabled = true;
+        els.modalErrorBox.classList.add('hidden');
+        els.restoreConfirmBox.classList.add('hidden');
+
+        try {
+          let data = null;
+          try {
+            const res = await fetch(url, { method: 'GET' });
+            if (res.ok) data = await res.json();
+          } catch {}
+
+          if (!data || (!Array.isArray(data.entries) && !Array.isArray(data.data))) {
+            const postRes = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'restore' })
+            });
+            if (!postRes.ok) throw new Error(`HTTP ${postRes.status}`);
+            data = await postRes.json();
+          }
+
+          const rawList = Array.isArray(data.entries) ? data.entries : (Array.isArray(data.data) ? data.data : null);
+          if (!rawList) throw new Error((data && data.error) || 'Invalid restore payload');
+
+          if (rawList.length === 0) {
+            showToast('Google Sheet has 0 entries to restore.', false);
+            return;
+          }
+
+          state.pendingRestoreEntries = rawList.map((item, idx) => normalizeEntry(item, idx + 1));
+          els.restoreConfirmText.textContent = `Found ${state.pendingRestoreEntries.length} entries in your Google Sheet. Replace current local list (${state.entries.length} entries)?`;
+          els.restoreConfirmBox.classList.remove('hidden');
+        } catch (err) {
+          state.lastSyncError = `Restore failed: ${err.message || 'Network error'}`;
+          updateSyncUI();
+        } finally {
+          els.restoreFromSheetBtn.disabled = false;
+        }
+      });
+
+      els.cancelRestoreBtn.addEventListener('click', () => {
+        els.restoreConfirmBox.classList.add('hidden');
+        state.pendingRestoreEntries = null;
+      });
+
+      els.confirmRestoreBtn.addEventListener('click', () => {
+        if (!state.pendingRestoreEntries) return;
+        const count = state.pendingRestoreEntries.length;
+        state.entries = state.pendingRestoreEntries;
+        state.pendingRestoreEntries = null;
+        saveEntriesLocal();
+        setUnsyncedFlag(false);
+        state.syncStatus = 'synced';
+        state.lastSyncedAt = new Date().toISOString();
+        localStorage.setItem(STORAGE_KEYS.LAST_SYNCED, state.lastSyncedAt);
+        renderAll();
+        updateSyncUI();
+        closeSheetModal();
+        showToast(I18N[state.lang].toastSheetRestored(count), false);
+      });
+
+      // -------------------- OFFLINE JSON BACKUP & RESTORE --------------------
+      els.downloadJsonBtn.addEventListener('click', () => {
+        const backupObj = {
+          exportedAt: new Date().toISOString(),
+          eventTitle: state.eventTitle,
+          eventDate: state.eventDate,
+          entries: state.entries
+        };
+        const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Reception_Backup_${state.eventDate}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(I18N[state.lang].toastJsonDone, false);
+      });
+
+      els.restoreJsonTriggerBtn.addEventListener('click', () => {
+        els.restoreJsonInput.value = '';
+        els.restoreJsonInput.click();
+      });
+
+      els.restoreJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.entries) ? parsed.entries : null);
+            if (!list) throw new Error('Invalid JSON backup format.');
+            state.entries = list.map((item, idx) => normalizeEntry(item, idx + 1));
+            saveEntriesLocal();
+            renderAll();
+            enqueueSheetSync({ entries: state.entries });
+            closeSheetModal();
+            showToast(I18N[state.lang].toastJsonRestored(state.entries.length), false);
+          } catch (err) {
+            state.lastSyncError = `JSON restore failed: ${err.message}`;
+            updateSyncUI();
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // -------------------- CLEAR ALL (DOUBLE CONFIRMATION) --------------------
+      els.clearAllBtn.addEventListener('click', () => {
+        if (state.entries.length === 0) return;
+        state.clearStep = 1;
+        const t = I18N[state.lang];
+        els.clearModalDesc.textContent = t.clearModalStep1;
+        els.confirmClearBtn.textContent = t.clearConfirmStep1;
+        els.clearModal.classList.remove('hidden');
+      });
+
+      els.cancelClearBtn.addEventListener('click', () => els.clearModal.classList.add('hidden'));
+      els.clearModal.addEventListener('click', (e) => {
+        if (e.target === els.clearModal) els.clearModal.classList.add('hidden');
+      });
+
+      els.confirmClearBtn.addEventListener('click', () => {
+        const t = I18N[state.lang];
+        if (state.clearStep === 1) {
+          state.clearStep = 2;
+          els.clearModalDesc.textContent = t.clearModalStep2;
+          els.confirmClearBtn.textContent = t.clearConfirmStep2;
+          return;
+        }
+        state.entries = [];
+        state.undoAction = null;
+        saveEntriesLocal();
+        renderAll();
+        enqueueSheetSync({ entries: [] });
+        els.clearModal.classList.add('hidden');
+        showToast(t.toastCleared, false);
+      });
+
+      // -------------------- PRINT / PDF GENERATION --------------------
+      function preparePrintReport() {
+        const t = I18N[state.lang];
+        const sortedAsc = [...state.entries].sort((a, b) => a.serial - b.serial);
+        let totalCash = 0;
+        let totalGifts = 0;
+        let cashOnly = 0;
+        let giftOnly = 0;
+        let bothCount = 0;
+
+        sortedAsc.forEach((e) => {
+          totalCash += Number(e.amount) || 0;
+          totalGifts += Number(e.giftCount) || 0;
+          if (e.type === 'money') cashOnly++;
+          else if (e.type === 'gift') giftOnly++;
+          else if (e.type === 'both') bothCount++;
+        });
+
+        els.printTitle.textContent = state.eventTitle || "Mama's Reception — Gift & Cash Ledger";
+        els.printEventDate.textContent = `Date: ${state.eventDate}`;
+        els.printTimestamp.textContent = `Printed: ${new Date().toLocaleString()}`;
+
+        els.printTotalGuests.textContent = sortedAsc.length.toLocaleString('en-IN');
+        els.printTotalCash.textContent = formatBDT(totalCash);
+        els.printTotalGifts.textContent = totalGifts.toLocaleString('en-IN');
+        els.printBreakdown.textContent = `${t.breakdownCash}: ${cashOnly} | ${t.breakdownGift}: ${giftOnly} | ${t.breakdownBoth}: ${bothCount}`;
+
+        els.printTableBody.innerHTML = sortedAsc.map((e) => {
+          const typeLabel = e.type === 'money' ? t.typeMoney : (e.type === 'gift' ? t.typeGift : t.typeBoth);
+          const giftText = e.giftCount > 0
+            ? `${e.giftCount}${e.giftNote ? ' — ' + escapeHtml(e.giftNote) : ''}`
+            : '—';
+          return `
+            <tr>
+              <td>#${e.serial}</td>
+              <td style="font-weight: 600;">${escapeHtml(e.name)}</td>
+              <td>${e.address ? escapeHtml(e.address) : '—'}</td>
+              <td>${typeLabel}</td>
+              <td style="text-align: right; font-weight: 600;">${e.amount > 0 ? formatBDT(e.amount) : '—'}</td>
+              <td>${giftText}</td>
+            </tr>
+          `;
+        }).join('');
+
+        els.printFootGuests.textContent = `${t.footerShowing} — ${t.totalGuestsLabel}: ${sortedAsc.length}`;
+        els.printFootCash.textContent = formatBDT(totalCash);
+        els.printFootGifts.textContent = `${t.totalGiftsLabel}: ${totalGifts}`;
+      }
+
+      els.printPdfBtn.addEventListener('click', () => {
+        preparePrintReport();
+        window.print();
+      });
+
+      // -------------------- EXPORT EXCEL (.CSV WITH UTF-8 BOM) --------------------
+      els.exportCsvBtn.addEventListener('click', () => {
+        const sortedAsc = [...state.entries].sort((a, b) => a.serial - b.serial);
+        const csvEscape = (val) => `"${String(val == null ? '' : val).replace(/"/g, '""')}"`;
+
+        const headers = ['Serial', 'Name', 'Address', 'Type', 'Amount (BDT)', 'Gift Count', 'Gift Notes', 'Timestamp'];
+        const rows = [headers.map(csvEscape).join(',')];
+
+        let totalCash = 0;
+        let totalGifts = 0;
+
+        sortedAsc.forEach((e) => {
+          totalCash += Number(e.amount) || 0;
+          totalGifts += Number(e.giftCount) || 0;
+          rows.push([
+            e.serial,
+            e.name,
+            e.address || '',
+            e.type,
+            e.amount || 0,
+            e.giftCount || 0,
+            e.giftNote || '',
+            e.timestamp || ''
+          ].map(csvEscape).join(','));
+        });
+
+        rows.push([
+          'TOTAL',
+          `Total Guests: ${sortedAsc.length}`,
+          '',
+          '',
+          totalCash,
+          totalGifts,
+          '',
+          ''
+        ].map(csvEscape).join(','));
+
+        const csvContent = '\uFEFF' + rows.join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Reception_Ledger_${state.eventDate}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(I18N[state.lang].toastCsvDone, false);
+      });
+
+      // -------------------- INPUT & CONTROL LISTENERS --------------------
+      els.eventTitleInput.addEventListener('input', (e) => {
+        state.eventTitle = e.target.value;
+        saveMeta();
+      });
+
+      els.eventDateInput.addEventListener('change', (e) => {
+        state.eventDate = e.target.value;
+        saveMeta();
+      });
+
+      els.langEnBtn.addEventListener('click', () => {
+        state.lang = 'en';
+        localStorage.setItem(STORAGE_KEYS.LANG, 'en');
+        applyLanguage();
+      });
+
+      els.langBnBtn.addEventListener('click', () => {
+        state.lang = 'bn';
+        localStorage.setItem(STORAGE_KEYS.LANG, 'bn');
+        applyLanguage();
+      });
+
+      els.typeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setContributionType(btn.dataset.type));
+      });
+
+      els.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.preset;
+          els.amountInput.value = val;
+          highlightPreset(val);
+          els.formError.classList.add('hidden');
+        });
+      });
+
+      els.amountInput.addEventListener('input', () => {
+        const clean = normalizeDigits(els.amountInput.value);
+        els.amountInput.value = clean;
+        highlightPreset(clean);
+      });
+
+      els.giftQtyInput.addEventListener('input', () => {
+        els.giftQtyInput.value = normalizeDigits(els.giftQtyInput.value);
+      });
+
+      els.qtyDecBtn.addEventListener('click', () => {
+        const curr = parseInt(normalizeDigits(els.giftQtyInput.value), 10) || 1;
+        els.giftQtyInput.value = String(Math.max(1, curr - 1));
+      });
+
+      els.qtyIncBtn.addEventListener('click', () => {
+        const curr = parseInt(normalizeDigits(els.giftQtyInput.value), 10) || 1;
+        els.giftQtyInput.value = String(curr + 1);
+      });
+
+      els.editAmount.addEventListener('input', () => {
+        els.editAmount.value = normalizeDigits(els.editAmount.value);
+      });
+
+      els.editGiftQty.addEventListener('input', () => {
+        els.editGiftQty.value = normalizeDigits(els.editGiftQty.value);
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderLedger();
+      });
+
+      els.filterTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.activeFilter = tab.dataset.filter;
+          renderFilterTabs();
+          renderLedger();
+        });
+      });
+
+      // -------------------- INITIALIZE --------------------
+      loadFromStorage();
+      els.eventTitleInput.value = state.eventTitle;
+      els.eventDateInput.value = state.eventDate;
+      setContributionType('money');
+      goToPage(0);
+      applyLanguage();
+
+      if (state.sheetUrl && state.unsyncedChanges && navigator.onLine) {
+        enqueueSheetSync({ entries: state.entries });
+      }
+    })();
+  </script>
+</body>
+</html>
